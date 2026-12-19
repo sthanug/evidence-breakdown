@@ -38,7 +38,6 @@ if uploaded_file is not None:
             word_count = len(text.split())
 
             st.write(f"**Word count:** {word_count}")
-            st.write(f"**Paragraphs:** {structure['paragraph_count']}")
             st.write(f"**Sentences:** {structure['sentence_count']}")
             st.write(f"**Citations:** {structure['citation_count']}")
 

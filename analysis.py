@@ -23,37 +23,11 @@ def detect_references(text):
 
     reference_text = "\n".join(lines[reference_start + 1:])
 
-    # keep each reference together
-    blocks = [
-        block.strip()
+    return [
+        block.strip().replace("\n", " ")
         for block in re.split(r"\n\s*\n", reference_text)
         if block.strip()
     ]
-
-    if len(blocks) > 1:
-        return blocks
-
-    entries = []
-    current_entry = []
-
-    for line in reference_text.splitlines():
-        if not line.strip():
-            if current_entry:
-                entries.append(" ".join(current_entry))
-                current_entry = []
-
-        elif not line.startswith((" ", "\t")):
-            if current_entry:
-                entries.append(" ".join(current_entry))
-            current_entry = [line.strip()]
-
-        elif current_entry:
-            current_entry.append(line.strip())
-
-    if current_entry:
-        entries.append(" ".join(current_entry))
-
-    return entries
 
 
 def analyze_structure(text):
@@ -69,13 +43,13 @@ def analyze_structure(text):
     lines = text.splitlines()
     body_lines = lines[:]
 
-    # remove the reference list from the essay
+    # remove the references
     for i, line in enumerate(lines):
         if line.strip().lower().rstrip(":") in headings:
             body_lines = lines[:i]
             break
 
-    # remove the four-line mla heading when a date is found
+    # remove the mla heading
     nonempty_lines = [
         line.strip()
         for line in body_lines
@@ -101,14 +75,30 @@ def analyze_structure(text):
 
     body_text = "\n".join(body_lines)
 
-    # count individual parenthetical citations
+    # remove the title
+    paragraphs = [
+        paragraph.strip()
+        for paragraph in re.split(r"\n\s*\n", body_text)
+        if paragraph.strip()
+    ]
+
+    if len(paragraphs) > 1:
+        first_paragraph = paragraphs[0]
+
+        if (
+            len(first_paragraph.split()) <= 20
+            and not re.search(r"[.!?]$", first_paragraph)
+        ):
+            paragraphs = paragraphs[1:]
+
+    body_text = "\n\n".join(paragraphs)
+
+    # count individual parentheticals
     parentheticals = re.findall(r"\(([^()]*)\)", body_text)
     citations = []
 
     for group in parentheticals:
-        parts = group.split(";")
-
-        for part in parts:
+        for part in group.split(";"):
             part = part.strip()
 
             mla_citation = re.search(
@@ -129,13 +119,6 @@ def analyze_structure(text):
                 citations.append(part)
 
     citations.extend(references)
-
-    # count paragraphs using the preserved paragraph breaks
-    paragraphs = [
-        paragraph.strip()
-        for paragraph in re.split(r"\n\s*\n", body_text)
-        if paragraph.strip()
-    ]
 
     sentences = re.split(r"(?<=[.!?])\s+", body_text.strip())
     sentences = [
