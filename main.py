@@ -1,5 +1,7 @@
+
 import streamlit as st
 from document_reader import extract_text
+from analysis import analyze_structure
 
 st.set_page_config(
     page_title="Evidence Breakdown",
@@ -31,16 +33,24 @@ if uploaded_file is not None:
         else:
             st.success("Document uploaded successfully!")
 
+            structure = analyze_structure(text)
+
             word_count = len(text.split())
-            paragraph_count = len([
-                p for p in text.split("\n") if p.strip()
-            ])
 
             st.write(f"**Word count:** {word_count}")
-            st.write(f"**Paragraphs:** {paragraph_count}")
+            st.write(f"**Paragraphs:** {structure['paragraph_count']}")
+            st.write(f"**Sentences:** {structure['sentence_count']}")
+            st.write(f"**Citations:** {structure['citation_count']}")
 
             with st.expander("View extracted text"):
                 st.text(text)
+
+            with st.expander("View detected citations"):
+                if structure["citations"]:
+                    for citation in structure["citations"]:
+                        st.write(citation)
+                else:
+                    st.write("No citations found.")
 
     except Exception as error:
         st.error(f"Could not read document: {error}")
